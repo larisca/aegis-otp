@@ -1,17 +1,1 @@
-warning: unused dependency `axum`
-  --> Cargo.toml:16:1
-   |
-16 | axum = "0.7"
-   | ^^^^^^^^^^^^
-   |
-   = note: `cargo::unused_dependencies` is set to `warn` by default
-help: consider removing the dependency on `axum`
-warning: unused dependency `reqwest`
-  --> Cargo.toml:17:1
-   |
-17 | reqwest = { version = "0.12", features = ["json"] }
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   |
-help: consider removing the dependency on `reqwest`
-warning: `aegis-core` (manifest) generated 2 warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.28s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.65s
