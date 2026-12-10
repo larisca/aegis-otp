@@ -1,12 +1,2 @@
-    Checking typenum v1.20.1
-    Checking generic-array v0.14.7
-    Checking hybrid-array v0.2.3
-    Checking crypto-common v0.1.7
-    Checking block-buffer v0.10.4
-    Checking digest v0.10.7
-    Checking blake2 v0.10.6
-    Checking sha3 v0.10.9
-    Checking ml-kem v0.2.3
-    Checking argon2 v0.5.3
     Checking aegis-core v0.1.0 (D:\Aegis-OTP\aegis-core)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.48s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.22s
