@@ -2,11 +2,11 @@
 
 pub fn run_five_year_simulation() {
     println!("=================================================================================");
-    println!("   AEGIS-OTP: 5-YEAR ECONOMIC SIMULATION (BME EQUILIBRIUM & OPTIMAL STAKING)     ");
+    println!("   AEGIS-OTP: CALIBRATED 5-YEAR SIMULATION (0.5% WHALE BURN | 50k THRESHOLD)     ");
     println!("=================================================================================\n");
 
     let total_genesis = 21_000_000u64;
-    let founder_fund = (total_genesis * 15) / 100;     // 3,150,000 AEGIS (36-mo vesting)
+    let founder_fund = (total_genesis * 15) / 100;     // 3,150,000 AEGIS
     let dex_liquidity = (total_genesis * 25) / 100;    // 5,250,000 AEGIS
     let rewards_pool = (total_genesis * 50) / 100;     // 10,500,000 AEGIS
     let ecosystem_grants = (total_genesis * 10) / 100; // 2,100,000 AEGIS
@@ -18,12 +18,12 @@ pub fn run_five_year_simulation() {
     println!("   * Community & Grants (10%):      {:>10} AEGIS\n", ecosystem_grants);
 
     let scenarios = [
-        ("Scenario A: Quiet Start (10k normal + 50 whale tx/day)", 10_000u128, 50u128),
-        ("Scenario B: Mature Network (100k normal + 300 whale tx/day)", 100_000u128, 300u128),
-        ("Scenario C: High Demand (500k normal + 1,000 whale tx/day)", 500_000u128, 1_000u128),
+        ("Scenario A: Quiet Start (10k normal + 5 whale tx/day)", 10_000u128, 5u128),
+        ("Scenario B: Mature Network (100k normal + 20 whale tx/day)", 100_000u128, 20u128),
+        ("Scenario C: High Demand (500k normal + 50 whale tx/day)", 500_000u128, 50u128),
     ];
 
-    let avg_whale_tx_micro = 25_000 * MICRO_AEGIS as u128;
+    let avg_whale_tx_micro = 75_000 * MICRO_AEGIS as u128; // Average whale tx = 75,000 AEGIS
     let target_apy_bps = 1000u128; // 10.00% base APY
 
     println!("2. 5-YEAR SUPPLY & BURN PROJECTION (60 MONTHS):");
@@ -35,7 +35,7 @@ pub fn run_five_year_simulation() {
 
         for _month in 1..=60 {
             let normal_burn = daily_normal_tx * 30 * (BASE_TX_FEE as u128);
-            let whale_burn = daily_whale_tx * 30 * ((avg_whale_tx_micro * 25) / 1000);
+            let whale_burn = daily_whale_tx * 30 * ((avg_whale_tx_micro * 5) / 1000); // 0.5% burn
             let monthly_burn = normal_burn + whale_burn;
             let monthly_reward = (active_staked_micro * target_apy_bps) / (10_000 * 12);
 
@@ -75,5 +75,5 @@ pub fn run_five_year_simulation() {
             label, raw_stake, eff_stake, reward, real_apy
         );
     }
-    println!("\n[RESULT]: Whale threshold = {} AEGIS. Optimal user stake = 1,000 - 10,500 AEGIS on 1 Home IP.", WHALE_THRESHOLD / MICRO_AEGIS);
+    println!("\n[RESULT]: Whale threshold = {} AEGIS (0.5% burn). Optimal user stake = 1,000 - 10,500 AEGIS on 1 Home IP.", WHALE_THRESHOLD / MICRO_AEGIS);
 }
