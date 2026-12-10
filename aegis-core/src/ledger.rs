@@ -1,14 +1,14 @@
-use crate::xmss::{b3_hash, verify_xmss_signature};
+﻿use crate::xmss::{b3_hash, verify_xmss_signature};
 use blake3::Hasher;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 
-/// Одиниця виміру: 1 AEGIS = 1_000_000 мікро-AEGIS (точність 6 знаків без помилок дробових чисел!)
+/// РћРґРёРЅРёС†СЏ РІРёРјС–СЂСѓ: 1 AEGIS = 1_000_000 РјС–РєСЂРѕ-AEGIS (С‚РѕС‡РЅС–СЃС‚СЊ 6 Р·РЅР°РєС–РІ Р±РµР· РїРѕРјРёР»РѕРє РґСЂРѕР±РѕРІРёС… С‡РёСЃРµР»!)
 pub const MICRO_AEGIS: u64 = 1_000_000;
 pub const INITIAL_SUPPLY: u64 = 21_000_000 * MICRO_AEGIS;
 pub const BASE_TX_FEE: u64 = 100; // 0.0001 AEGIS
-pub const WHALE_THRESHOLD: u64 = 10_000 * MICRO_AEGIS;
-pub const MAX_NODE_STAKE_BPS: u64 = 5; // 0.05% (5 базисних пунктів від 10 000)
+pub const WHALE_THRESHOLD: u64 = 50_000 * MICRO_AEGIS;
+pub const MAX_NODE_STAKE_BPS: u64 = 5; // 0.05% (5 Р±Р°Р·РёСЃРЅРёС… РїСѓРЅРєС‚С–РІ РІС–Рґ 10 000)
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct TransactionPayload {
@@ -69,54 +69,54 @@ impl AegisLedger {
         }
     }
 
-    /// Обчислює криптографічний геш корисного навантаження транзакції
+    /// РћР±С‡РёСЃР»СЋС” РєСЂРёРїС‚РѕРіСЂР°С„С–С‡РЅРёР№ РіРµС€ РєРѕСЂРёСЃРЅРѕРіРѕ РЅР°РІР°РЅС‚Р°Р¶РµРЅРЅСЏ С‚СЂР°РЅР·Р°РєС†С–С—
     pub fn hash_payload(payload: &TransactionPayload) -> [u8; 32] {
-        let serialized = serde_json::to_vec(payload).expect("Помилка серіалізації");
+        let serialized = serde_json::to_vec(payload).expect("РџРѕРјРёР»РєР° СЃРµСЂС–Р°Р»С–Р·Р°С†С–С—");
         b3_hash(&serialized)
     }
 
-    /// Перевіряє та застосовує постквантову транзакцію до реєстру
+    /// РџРµСЂРµРІС–СЂСЏС” С‚Р° Р·Р°СЃС‚РѕСЃРѕРІСѓС” РїРѕСЃС‚РєРІР°РЅС‚РѕРІСѓ С‚СЂР°РЅР·Р°РєС†С–СЋ РґРѕ СЂРµС”СЃС‚СЂСѓ
     pub fn apply_transaction(&mut self, tx: &SignedTransaction) -> Result<u64, &'static str> {
         let sender = &tx.payload.from;
 
-        // 1. Перевірка відповідності адреси та кореня дерева Меркла
+        // 1. РџРµСЂРµРІС–СЂРєР° РІС–РґРїРѕРІС–РґРЅРѕСЃС‚С– Р°РґСЂРµСЃРё С‚Р° РєРѕСЂРµРЅСЏ РґРµСЂРµРІР° РњРµСЂРєР»Р°
         let expected_addr = format!("aegis1{}", hex::encode(&b3_hash(&tx.merkle_root)[..20]));
         if sender != &expected_addr {
-            return Err("Адреса відправника не відповідає кореню дерева XMSS!");
+            return Err("РђРґСЂРµСЃР° РІС–РґРїСЂР°РІРЅРёРєР° РЅРµ РІС–РґРїРѕРІС–РґР°С” РєРѕСЂРµРЅСЋ РґРµСЂРµРІР° XMSS!");
         }
 
-        // 2. Перевірка суворої одноразовості ключа (захист від Replay та подвійної витрати)
+        // 2. РџРµСЂРµРІС–СЂРєР° СЃСѓРІРѕСЂРѕС— РѕРґРЅРѕСЂР°Р·РѕРІРѕСЃС‚С– РєР»СЋС‡Р° (Р·Р°С…РёСЃС‚ РІС–Рґ Replay С‚Р° РїРѕРґРІС–Р№РЅРѕС— РІРёС‚СЂР°С‚Рё)
         let expected_leaf = *self.next_expected_leaf.get(sender).unwrap_or(&0);
         if tx.payload.leaf_index != expected_leaf {
-            return Err("Невірний індекс одноразового ключа XMSS (повтор або пропуск)!");
+            return Err("РќРµРІС–СЂРЅРёР№ С–РЅРґРµРєСЃ РѕРґРЅРѕСЂР°Р·РѕРІРѕРіРѕ РєР»СЋС‡Р° XMSS (РїРѕРІС‚РѕСЂ Р°Р±Рѕ РїСЂРѕРїСѓСЃРє)!");
         }
 
-        // 3. Перевірка розміру та криптографічної валідності постквантового підпису
+        // 3. РџРµСЂРµРІС–СЂРєР° СЂРѕР·РјС–СЂСѓ С‚Р° РєСЂРёРїС‚РѕРіСЂР°С„С–С‡РЅРѕС— РІР°Р»С–РґРЅРѕСЃС‚С– РїРѕСЃС‚РєРІР°РЅС‚РѕРІРѕРіРѕ РїС–РґРїРёСЃСѓ
         if tx.signature.len() != 32 {
-            return Err("Невірна довжина підпису WOTS+");
+            return Err("РќРµРІС–СЂРЅР° РґРѕРІР¶РёРЅР° РїС–РґРїРёСЃСѓ WOTS+");
         }
         let mut sig_arr = [[0u8; 32]; 32];
         sig_arr.copy_from_slice(&tx.signature);
 
         let msg_hash = Self::hash_payload(&tx.payload);
         if !verify_xmss_signature(&msg_hash, &sig_arr, tx.payload.leaf_index, &tx.auth_path, &tx.merkle_root) {
-            return Err("Постквантовий підпис XMSS недійсний!");
+            return Err("РџРѕСЃС‚РєРІР°РЅС‚РѕРІРёР№ РїС–РґРїРёСЃ XMSS РЅРµРґС–Р№СЃРЅРёР№!");
         }
 
-        // 4. Розрахунок комісії та прогресивного спалювання для "китів" (Інваріант 5)
+        // 4. Р РѕР·СЂР°С…СѓРЅРѕРє РєРѕРјС–СЃС–С— С‚Р° РїСЂРѕРіСЂРµСЃРёРІРЅРѕРіРѕ СЃРїР°Р»СЋРІР°РЅРЅСЏ РґР»СЏ "РєРёС‚С–РІ" (Р†РЅРІР°СЂС–Р°РЅС‚ 5)
         let fee = if tx.payload.amount > WHALE_THRESHOLD {
-            (tx.payload.amount * 25) / 1000 // 2.5%
+            (tx.payload.amount * 5) / 1000 // 2.5%
         } else {
             BASE_TX_FEE
         };
 
-        let total_cost = tx.payload.amount.checked_add(fee).ok_or("Переповнення суми")?;
+        let total_cost = tx.payload.amount.checked_add(fee).ok_or("РџРµСЂРµРїРѕРІРЅРµРЅРЅСЏ СЃСѓРјРё")?;
         let sender_bal = *self.balances.get(sender).unwrap_or(&0);
         if sender_bal < total_cost {
-            return Err("Недостатньо коштів на балансі (враховуючи комісію спалювання)");
+            return Err("РќРµРґРѕСЃС‚Р°С‚РЅСЊРѕ РєРѕС€С‚С–РІ РЅР° Р±Р°Р»Р°РЅСЃС– (РІСЂР°С…РѕРІСѓСЋС‡Рё РєРѕРјС–СЃС–СЋ СЃРїР°Р»СЋРІР°РЅРЅСЏ)");
         }
 
-        // 5. Оновлення стану, спалювання комісії (BME) та фіксація використаного ключа
+        // 5. РћРЅРѕРІР»РµРЅРЅСЏ СЃС‚Р°РЅСѓ, СЃРїР°Р»СЋРІР°РЅРЅСЏ РєРѕРјС–СЃС–С— (BME) С‚Р° С„С–РєСЃР°С†С–СЏ РІРёРєРѕСЂРёСЃС‚Р°РЅРѕРіРѕ РєР»СЋС‡Р°
         self.balances.insert(sender.clone(), sender_bal - total_cost);
         let receiver_bal = *self.balances.get(&tx.payload.to).unwrap_or(&0);
         self.balances.insert(tx.payload.to.clone(), receiver_bal + tx.payload.amount);
@@ -128,7 +128,7 @@ impl AegisLedger {
         Ok(fee)
     }
 
-    /// Реєстрація Uptime-вузла та розподіл епохальних нагород із захистом від дата-центрів
+    /// Р РµС”СЃС‚СЂР°С†С–СЏ Uptime-РІСѓР·Р»Р° С‚Р° СЂРѕР·РїРѕРґС–Р» РµРїРѕС…Р°Р»СЊРЅРёС… РЅР°РіРѕСЂРѕРґ С–Р· Р·Р°С…РёСЃС‚РѕРј РІС–Рґ РґР°С‚Р°-С†РµРЅС‚СЂС–РІ
     pub fn register_node(&mut self, operator_addr: &str, stake: u64, asn_id: &str) {
         self.nodes.insert(
             operator_addr.to_string(),
@@ -158,7 +158,7 @@ impl AegisLedger {
         for (addr, node) in &self.nodes {
             let eff_stake = node.staked_amount.min(max_allowed_stake) as u128;
             let count = asn_counts[&node.asn_id];
-            // Масштабуємо вагу для цілочисельної арифметики без втрати точності
+            // РњР°СЃС€С‚Р°Р±СѓС”РјРѕ РІР°РіСѓ РґР»СЏ С†С–Р»РѕС‡РёСЃРµР»СЊРЅРѕС— Р°СЂРёС„РјРµС‚РёРєРё Р±РµР· РІС‚СЂР°С‚Рё С‚РѕС‡РЅРѕСЃС‚С–
             let weight = (eff_stake * 1_000_000) / (count * count);
             weights.push((addr.clone(), weight));
             total_weight += weight;
@@ -176,7 +176,7 @@ impl AegisLedger {
         }
     }
 
-    /// Генерує криптографічний зліпок стану (ZK-State Commitment) для легких клієнтів
+    /// Р“РµРЅРµСЂСѓС” РєСЂРёРїС‚РѕРіСЂР°С„С–С‡РЅРёР№ Р·Р»С–РїРѕРє СЃС‚Р°РЅСѓ (ZK-State Commitment) РґР»СЏ Р»РµРіРєРёС… РєР»С–С”РЅС‚С–РІ
     pub fn generate_state_snapshot(&mut self) -> ZkStateSnapshot {
         self.block_height += 1;
         let mut hasher = Hasher::new();
@@ -195,10 +195,10 @@ impl AegisLedger {
         }
     }
 
-    /// Криптографічний доказ невинуватості (Proof of Innocence): доводить, що адреса чиста
+    /// РљСЂРёРїС‚РѕРіСЂР°С„С–С‡РЅРёР№ РґРѕРєР°Р· РЅРµРІРёРЅСѓРІР°С‚РѕСЃС‚С– (Proof of Innocence): РґРѕРІРѕРґРёС‚СЊ, С‰Рѕ Р°РґСЂРµСЃР° С‡РёСЃС‚Р°
     pub fn generate_proof_of_innocence(&self, address: &str) -> Result<String, &'static str> {
         if self.blacklist.contains(address) {
-            return Err("ВІДМОВА: Адреса перебуває у реєстрі скомпрометованих коштів!");
+            return Err("Р’Р†Р”РњРћР’Рђ: РђРґСЂРµСЃР° РїРµСЂРµР±СѓРІР°С” Сѓ СЂРµС”СЃС‚СЂС– СЃРєРѕРјРїСЂРѕРјРµС‚РѕРІР°РЅРёС… РєРѕС€С‚С–РІ!");
         }
         let mut h = Hasher::new();
         h.update(b"aegis-zk-innocence-v1:");
