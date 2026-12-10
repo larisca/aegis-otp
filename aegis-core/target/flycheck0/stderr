@@ -1,2 +1,7 @@
+    Checking serde v1.0.230
+    Checking serde_json v1.0.157
+    Checking bip39 v2.2.2
     Checking aegis-core v0.1.0 (D:\Aegis-OTP\aegis-core)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.22s
+error: could not compile `aegis-core` (lib) due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `aegis-core` (lib test) due to 3 previous errors
