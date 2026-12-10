@@ -1,7 +1,17 @@
-    Checking serde v1.0.230
-    Checking serde_json v1.0.157
-    Checking bip39 v2.2.2
-    Checking aegis-core v0.1.0 (D:\Aegis-OTP\aegis-core)
-error: could not compile `aegis-core` (lib) due to 3 previous errors
-warning: build failed, waiting for other jobs to finish...
-error: could not compile `aegis-core` (lib test) due to 3 previous errors
+warning: unused dependency `axum`
+  --> Cargo.toml:16:1
+   |
+16 | axum = "0.7"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `axum`
+warning: unused dependency `reqwest`
+  --> Cargo.toml:17:1
+   |
+17 | reqwest = { version = "0.12", features = ["json"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `reqwest`
+warning: `aegis-core` (manifest) generated 2 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.28s
