@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Aegis-OTP | Post-Quantum Wallet & Ghost Channel</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0d1117; color: #c9d1d9; max-width: 900px; margin: 20px auto; padding: 20px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+        .tab-btn { background: #161b22; border: 1px solid #30363d; color: #c9d1d9; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .tab-btn.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+        .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 18px; margin-bottom: 16px; }
+        h2, h3 { margin-top: 0; color: #58a6ff; }
+        input, select, button { padding: 10px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #fff; font-size: 14px; }
+        button.action { background: #238636; border: none; cursor: pointer; font-weight: bold; }
+        button.action:hover { background: #2ea043; }
+        button.warn { background: #da3633; border: none; cursor: pointer; font-weight: bold; }
+        .seed-box { background: #010409; border: 1px dashed #8b949e; padding: 12px; border-radius: 6px; font-family: monospace; color: #79c0ff; margin: 10px 0; user-select: all; }
+        .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+        .stat-item { background: #0d1117; padding: 12px; border-radius: 6px; border: 1px solid #30363d; }
+        .stat-val { font-size: 20px; font-weight: bold; color: #3fb950; margin-top: 4px; }
+        #chat { height: 220px; overflow-y: auto; border: 1px solid #30363d; padding: 10px; border-radius: 6px; background: #010409; margin-bottom: 10px; }
+        .msg { margin-bottom: 8px; padding: 6px 10px; border-radius: 4px; background: #161b22; }
+        .noise { font-family: monospace; font-size: 11px; color: #8b949e; word-break: break-all; }
+        .bar-bg { width: 100%; height: 10px; background: #30363d; border-radius: 6px; overflow: hidden; margin-top: 6px; }
+        .bar-fill { height: 100%; background: #3fb950; width: 100%; transition: width 0.3s; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #30363d; }
+    </style>
+</head>
+<body>
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('wallet')">💎 Постквантовий Гаманець (Layer 1)</button>
+        <button class="tab-btn" onclick="switchTab('ghost')">👻 Ghost Channel / OTP (Layer 2)</button>
+    </div>
+
+    <div id="tab-wallet">
+        <div class="card">
+            <h2>🛡️ Гаманець Aegis (XMSS + BLAKE3 + Argon2id)</h2>
+            <div>Постійна публічна адреса: <b id="wAddress" style="color:#3fb950; font-family:monospace;">...</b></div>
+            <div class="stat-grid" style="margin-top: 15px;">
+                <div class="stat-item"><small>Баланс гаманця</small><div class="stat-val" id="wBalance">0 AEGIS</div></div>
+                <div class="stat-item"><small>Одноразові ключі дерева</small><div class="stat-val" id="wKeys" style="color:#58a6ff;">0 / 16</div></div>
+                <div class="stat-item"><small>Спалено монет (BME Burn)</small><div class="stat-val" id="wBurned" style="color:#f85149;">0 AEGIS</div></div>
+            </div>
+            <details>
+                <summary style="cursor:pointer; color:#8b949e;">🔑 Показати 24 секретні слова (Сід-фраза) / Відновити гаманець</summary>
+                <div class="seed-box" id="wMnemonic">...</div>
+                <div style="display:flex; gap:10px; margin-top:10px;">
+                    <input type="text" id="restoreInput" placeholder="Вставте 24 слова для відновлення..." style="flex:1;">
+                    <button class="action" onclick="restoreWallet()">Відновити</button>
+                    <button class="warn" onclick="newWallet()">Згенерувати новий</button>
+                </div>
+            </details>
+        </div>
+
+        <div class="card">
+            <h3>💸 Відправити переказ (Layer 1)</h3>
+            <div style="display:flex; gap:10px;">
+                <input type="text" id="toAddr" placeholder="Адреса отримувача" style="flex:2;" value="aegis199887766554433221100aabbccddeeff0011">
+                <input type="number" id="txAmount" placeholder="Сума AEGIS" step="0.1" value="25" style="flex:1;">
+                <button class="action" onclick="sendTx()">Підписати одноразовим ключем</button>
+            </div>
+            <small style="color:#8b949e;">Мікрокомісія мережі: <b>0.0001 AEGIS</b> (автоматично спалюється)</small>
+            <h4 style="margin-bottom:5px; margin-top:18px;">Останні транзакції:</h4>
+            <table>
+                <thead><tr><th>Ключ #</th><th>Від кого</th><th>Кому</th><th>Сума</th><th>Спалено</th></tr></thead>
+                <tbody id="txTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tab-ghost" style="display:none;">
+        <div class="card">
+            <h2>👻 Ghost Channel (Одноразовий блокнот Шеннона)</h2>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <label>Роль:</label>
+                <select id="role" onchange="connectWS()">
+                    <option value="alice">Аліса (Зліва направо ->)</option>
+                    <option value="bob">Боб (Справа наліво <-)</option>
+                </select>
+                <button class="action" onclick="resetPad()">🔄 Новий блокнот (100 КБ)</button>
+            </div>
+            <div style="margin-top: 10px;">
+                <small>Залишок чистих байтів: <b id="remText">102400 / 102400</b></small>
+                <div class="bar-bg"><div id="remBar" class="bar-fill"></div></div>
+            </div>
+        </div>
+        <div class="card">
+            <div id="chat"></div>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="msgInput" placeholder="Секретне повідомлення..." style="flex: 1;" onkeypress="if(event.key==='Enter') sendMessage()">
+                <button class="action" onclick="sendMessage()">Надіслати через OTP</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
