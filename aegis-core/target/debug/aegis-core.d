@@ -1,0 +1,1 @@
+D:\Aegis-OTP\aegis-core\target\debug\aegis-core.exe: D:\Aegis-OTP\aegis-core\src\kem_stream.rs D:\Aegis-OTP\aegis-core\src\main.rs D:\Aegis-OTP\aegis-core\src\otp_mac.rs D:\Aegis-OTP\aegis-core\src\xmss.rs

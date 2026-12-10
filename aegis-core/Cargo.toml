@@ -1,0 +1,12 @@
+[package]
+name = "aegis-core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+blake3 = "1.5"
+argon2 = "0.5"
+bip39 = "2.0"
+rand = "0.8"
+hex = "0.4"
+ml-kem = "0.2"
