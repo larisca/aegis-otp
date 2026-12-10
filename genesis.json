@@ -1,0 +1,15 @@
+{
+  "network_name": "Aegis-OTP Mainnet",
+  "chain_id": "aegis-mainnet-1",
+  "block_height": 0,
+  "timestamp": "2026-12-10T12:37:47.200676+00:00",
+  "consensus": "ZK-State Ledger + Uptime Diversity (BFT)",
+  "signature_scheme": "XMSS-BLAKE3 + Carter-Wegman-OTP",
+  "total_supply": 21000000.0,
+  "allocations": {
+    "aegis1628df388bd2867ee931fba13a9e3974f47707224": 1050000.0,
+    "aegis1testnet000000000000000000000000000001": 2100000.0,
+    "aegis1ecosystem0000000000000000000000000002": 17850000.0
+  },
+  "genesis_hash": "cadf383ffc590a8dc38ebfbcdb2d6456d1254b016374732da8c7c27c4c85b5e1"
+}
