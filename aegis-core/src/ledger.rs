@@ -3,12 +3,12 @@ use blake3::Hasher;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 
-/// РћРґРёРЅРёС†СЏ РІРёРјС–СЂСѓ: 1 AEGIS = 1_000_000 РјС–РєСЂРѕ-AEGIS (С‚РѕС‡РЅС–СЃС‚СЊ 6 Р·РЅР°РєС–РІ Р±РµР· РїРѕРјРёР»РѕРє РґСЂРѕР±РѕРІРёС… С‡РёСЃРµР»!)
+/// Precision unit: 1 AEGIS = 1,000,000 micro-AEGIS (6 decimal places, zero floating-point drift)
 pub const MICRO_AEGIS: u64 = 1_000_000;
 pub const INITIAL_SUPPLY: u64 = 21_000_000 * MICRO_AEGIS;
 pub const BASE_TX_FEE: u64 = 100; // 0.0001 AEGIS
 pub const WHALE_THRESHOLD: u64 = 50_000 * MICRO_AEGIS;
-pub const MAX_NODE_STAKE_BPS: u64 = 5; // 0.05% (5 Р±Р°Р·РёСЃРЅРёС… РїСѓРЅРєС‚С–РІ РІС–Рґ 10 000)
+pub const MAX_NODE_STAKE_BPS: u64 = 5; // 0.05% (5 basis points of 10,000)
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct TransactionPayload {
@@ -69,66 +69,80 @@ impl AegisLedger {
         }
     }
 
-    /// РћР±С‡РёСЃР»СЋС” РєСЂРёРїС‚РѕРіСЂР°С„С–С‡РЅРёР№ РіРµС€ РєРѕСЂРёСЃРЅРѕРіРѕ РЅР°РІР°РЅС‚Р°Р¶РµРЅРЅСЏ С‚СЂР°РЅР·Р°РєС†С–С—
+    /// Computes cryptographic BLAKE3 hash of the transaction payload
     pub fn hash_payload(payload: &TransactionPayload) -> [u8; 32] {
-        let serialized = serde_json::to_vec(payload).expect("РџРѕРјРёР»РєР° СЃРµСЂС–Р°Р»С–Р·Р°С†С–С—");
+        let serialized = serde_json::to_vec(payload).expect("Transaction serialization error");
         b3_hash(&serialized)
     }
 
-    /// РџРµСЂРµРІС–СЂСЏС” С‚Р° Р·Р°СЃС‚РѕСЃРѕРІСѓС” РїРѕСЃС‚РєРІР°РЅС‚РѕРІСѓ С‚СЂР°РЅР·Р°РєС†С–СЋ РґРѕ СЂРµС”СЃС‚СЂСѓ
+    /// Verifies and applies a post-quantum XMSS transaction to the ledger state
     pub fn apply_transaction(&mut self, tx: &SignedTransaction) -> Result<u64, &'static str> {
         let sender = &tx.payload.from;
 
-        // 1. РџРµСЂРµРІС–СЂРєР° РІС–РґРїРѕРІС–РґРЅРѕСЃС‚С– Р°РґСЂРµСЃРё С‚Р° РєРѕСЂРµРЅСЏ РґРµСЂРµРІР° РњРµСЂРєР»Р°
+        if tx.payload.amount == 0 {
+            return Err("Transaction amount must be greater than zero");
+        }
+        if sender == &tx.payload.to {
+            return Err("Self-transfers are not permitted");
+        }
+
+        // 1. Verify sender address matches the XMSS Merkle root
         let expected_addr = format!("aegis1{}", hex::encode(&b3_hash(&tx.merkle_root)[..20]));
         if sender != &expected_addr {
-            return Err("РђРґСЂРµСЃР° РІС–РґРїСЂР°РІРЅРёРєР° РЅРµ РІС–РґРїРѕРІС–РґР°С” РєРѕСЂРµРЅСЋ РґРµСЂРµРІР° XMSS!");
+            return Err("Sender address does not match XMSS Merkle root");
         }
 
-        // 2. РџРµСЂРµРІС–СЂРєР° СЃСѓРІРѕСЂРѕС— РѕРґРЅРѕСЂР°Р·РѕРІРѕСЃС‚С– РєР»СЋС‡Р° (Р·Р°С…РёСЃС‚ РІС–Рґ Replay С‚Р° РїРѕРґРІС–Р№РЅРѕС— РІРёС‚СЂР°С‚Рё)
+        // 2. Enforce strict one-time key index (replay & double-spend protection)
         let expected_leaf = *self.next_expected_leaf.get(sender).unwrap_or(&0);
         if tx.payload.leaf_index != expected_leaf {
-            return Err("РќРµРІС–СЂРЅРёР№ С–РЅРґРµРєСЃ РѕРґРЅРѕСЂР°Р·РѕРІРѕРіРѕ РєР»СЋС‡Р° XMSS (РїРѕРІС‚РѕСЂ Р°Р±Рѕ РїСЂРѕРїСѓСЃРє)!");
+            return Err("Invalid XMSS one-time leaf index (replay or skipped index)");
         }
 
-        // 3. РџРµСЂРµРІС–СЂРєР° СЂРѕР·РјС–СЂСѓ С‚Р° РєСЂРёРїС‚РѕРіСЂР°С„С–С‡РЅРѕС— РІР°Р»С–РґРЅРѕСЃС‚С– РїРѕСЃС‚РєРІР°РЅС‚РѕРІРѕРіРѕ РїС–РґРїРёСЃСѓ
+        // 3. Verify WOTS+ signature length and XMSS authentication path
         if tx.signature.len() != 32 {
-            return Err("РќРµРІС–СЂРЅР° РґРѕРІР¶РёРЅР° РїС–РґРїРёСЃСѓ WOTS+");
+            return Err("Invalid WOTS+ signature length");
         }
         let mut sig_arr = [[0u8; 32]; 32];
         sig_arr.copy_from_slice(&tx.signature);
 
         let msg_hash = Self::hash_payload(&tx.payload);
         if !verify_xmss_signature(&msg_hash, &sig_arr, tx.payload.leaf_index, &tx.auth_path, &tx.merkle_root) {
-            return Err("РџРѕСЃС‚РєРІР°РЅС‚РѕРІРёР№ РїС–РґРїРёСЃ XMSS РЅРµРґС–Р№СЃРЅРёР№!");
+            return Err("Invalid post-quantum XMSS signature");
         }
 
-        // 4. Р РѕР·СЂР°С…СѓРЅРѕРє РєРѕРјС–СЃС–С— С‚Р° РїСЂРѕРіСЂРµСЃРёРІРЅРѕРіРѕ СЃРїР°Р»СЋРІР°РЅРЅСЏ РґР»СЏ "РєРёС‚С–РІ" (Р†РЅРІР°СЂС–Р°РЅС‚ 5)
+        // 4. Calculate base fee or progressive whale burn (0.5% above 50,000 AEGIS)
         let fee = if tx.payload.amount > WHALE_THRESHOLD {
-            (tx.payload.amount * 5) / 1000 // 2.5%
+            ((tx.payload.amount as u128 * 5) / 1000) as u64
         } else {
             BASE_TX_FEE
         };
 
-        let total_cost = tx.payload.amount.checked_add(fee).ok_or("РџРµСЂРµРїРѕРІРЅРµРЅРЅСЏ СЃСѓРјРё")?;
+        let total_cost = tx
+            .payload
+            .amount
+            .checked_add(fee)
+            .ok_or("Transaction amount overflow")?;
         let sender_bal = *self.balances.get(sender).unwrap_or(&0);
         if sender_bal < total_cost {
-            return Err("РќРµРґРѕСЃС‚Р°С‚РЅСЊРѕ РєРѕС€С‚С–РІ РЅР° Р±Р°Р»Р°РЅСЃС– (РІСЂР°С…РѕРІСѓСЋС‡Рё РєРѕРјС–СЃС–СЋ СЃРїР°Р»СЋРІР°РЅРЅСЏ)");
+            return Err("Insufficient balance (including burn fee)");
         }
 
-        // 5. РћРЅРѕРІР»РµРЅРЅСЏ СЃС‚Р°РЅСѓ, СЃРїР°Р»СЋРІР°РЅРЅСЏ РєРѕРјС–СЃС–С— (BME) С‚Р° С„С–РєСЃР°С†С–СЏ РІРёРєРѕСЂРёСЃС‚Р°РЅРѕРіРѕ РєР»СЋС‡Р°
+        // 5. Update state, burn fee (BME), and advance one-time key index
         self.balances.insert(sender.clone(), sender_bal - total_cost);
         let receiver_bal = *self.balances.get(&tx.payload.to).unwrap_or(&0);
-        self.balances.insert(tx.payload.to.clone(), receiver_bal + tx.payload.amount);
+        let new_receiver_bal = receiver_bal
+            .checked_add(tx.payload.amount)
+            .ok_or("Receiver balance overflow")?;
+        self.balances.insert(tx.payload.to.clone(), new_receiver_bal);
 
         self.next_expected_leaf.insert(sender.clone(), expected_leaf + 1);
-        self.total_burned += fee;
-        self.total_supply -= fee;
+        self.total_burned = self.total_burned.saturating_add(fee);
+        self.total_supply = self.total_supply.saturating_sub(fee);
 
         Ok(fee)
     }
 
-    /// Р РµС”СЃС‚СЂР°С†С–СЏ Uptime-РІСѓР·Р»Р° С‚Р° СЂРѕР·РїРѕРґС–Р» РµРїРѕС…Р°Р»СЊРЅРёС… РЅР°РіРѕСЂРѕРґ С–Р· Р·Р°С…РёСЃС‚РѕРј РІС–Рґ РґР°С‚Р°-С†РµРЅС‚СЂС–РІ
+    /// Registers an uptime node and distributes epoch rewards with anti-datacenter (1/N^2) protection
     pub fn register_node(&mut self, operator_addr: &str, stake: u64, asn_id: &str) {
         self.nodes.insert(
             operator_addr.to_string(),
@@ -145,7 +159,7 @@ impl AegisLedger {
         if self.nodes.is_empty() {
             return;
         }
-        let max_allowed_stake = (self.total_supply * MAX_NODE_STAKE_BPS) / 10_000;
+        let max_allowed_stake = ((self.total_supply as u128 * MAX_NODE_STAKE_BPS as u128) / 10_000) as u64;
 
         let mut asn_counts: BTreeMap<String, u128> = BTreeMap::new();
         for node in self.nodes.values() {
@@ -158,7 +172,7 @@ impl AegisLedger {
         for (addr, node) in &self.nodes {
             let eff_stake = node.staked_amount.min(max_allowed_stake) as u128;
             let count = asn_counts[&node.asn_id];
-            // РњР°СЃС€С‚Р°Р±СѓС”РјРѕ РІР°РіСѓ РґР»СЏ С†С–Р»РѕС‡РёСЃРµР»СЊРЅРѕС— Р°СЂРёС„РјРµС‚РёРєРё Р±РµР· РІС‚СЂР°С‚Рё С‚РѕС‡РЅРѕСЃС‚С–
+            // Scaled integer weight to preserve precision without floating-point arithmetic
             let weight = (eff_stake * 1_000_000) / (count * count);
             weights.push((addr.clone(), weight));
             total_weight += weight;
@@ -171,12 +185,12 @@ impl AegisLedger {
         for (addr, weight) in weights {
             let reward = ((reward_pool as u128 * weight) / total_weight) as u64;
             let bal = *self.balances.get(&addr).unwrap_or(&0);
-            self.balances.insert(addr, bal + reward);
-            self.total_supply += reward;
+            self.balances.insert(addr, bal.saturating_add(reward));
+            self.total_supply = self.total_supply.saturating_add(reward);
         }
     }
 
-    /// Р“РµРЅРµСЂСѓС” РєСЂРёРїС‚РѕРіСЂР°С„С–С‡РЅРёР№ Р·Р»С–РїРѕРє СЃС‚Р°РЅСѓ (ZK-State Commitment) РґР»СЏ Р»РµРіРєРёС… РєР»С–С”РЅС‚С–РІ
+    /// Generates a cryptographic state commitment (ZK-State Snapshot) for light clients
     pub fn generate_state_snapshot(&mut self) -> ZkStateSnapshot {
         self.block_height += 1;
         let mut hasher = Hasher::new();
@@ -195,10 +209,10 @@ impl AegisLedger {
         }
     }
 
-    /// РљСЂРёРїС‚РѕРіСЂР°С„С–С‡РЅРёР№ РґРѕРєР°Р· РЅРµРІРёРЅСѓРІР°С‚РѕСЃС‚С– (Proof of Innocence): РґРѕРІРѕРґРёС‚СЊ, С‰Рѕ Р°РґСЂРµСЃР° С‡РёСЃС‚Р°
+    /// Generates a cryptographic ZK-Proof of Innocence confirming the address is uncompromised
     pub fn generate_proof_of_innocence(&self, address: &str) -> Result<String, &'static str> {
         if self.blacklist.contains(address) {
-            return Err("Р’Р†Р”РњРћР’Рђ: РђРґСЂРµСЃР° РїРµСЂРµР±СѓРІР°С” Сѓ СЂРµС”СЃС‚СЂС– СЃРєРѕРјРїСЂРѕРјРµС‚РѕРІР°РЅРёС… РєРѕС€С‚С–РІ!");
+            return Err("REJECTED: Address is flagged in the compromised funds registry");
         }
         let mut h = Hasher::new();
         h.update(b"aegis-zk-innocence-v1:");

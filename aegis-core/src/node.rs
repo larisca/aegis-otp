@@ -1,4 +1,4 @@
-﻿use crate::ledger::{AegisLedger, SignedTransaction, MICRO_AEGIS};
+use crate::ledger::{AegisLedger, SignedTransaction, MICRO_AEGIS};
 use axum::{
     extract::State,
     http::StatusCode,
@@ -11,6 +11,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tokio::time::{sleep, Duration};
+use tower_http::cors::CorsLayer;
 
 pub struct SharedNodeState {
     pub port: u16,
@@ -42,7 +43,7 @@ pub struct NodeStatusRes {
     pub uptime_ticks: u64,
 }
 
-/// Запускає промисловий P2P та JSON-RPC вузол Aegis на вказаному порту
+/// Starts the production P2P and JSON-RPC Aegis node on 0.0.0.0:{port}
 pub async fn run_p2p_node(port: u16, genesis_founder: String) {
     let state = Arc::new(RwLock::new(SharedNodeState {
         port,
@@ -52,7 +53,7 @@ pub async fn run_p2p_node(port: u16, genesis_founder: String) {
         uptime_ticks: 0,
     }));
 
-    // Фоновий потік відстеження Uptime вузла (Модуль 4 ТЗ)
+    // Background thread tracking node uptime ticks
     let uptime_state = state.clone();
     tokio::spawn(async move {
         loop {
@@ -67,14 +68,19 @@ pub async fn run_p2p_node(port: u16, genesis_founder: String) {
         .route("/p2p/connect", post(handle_connect))
         .route("/p2p/tx", post(handle_gossip_tx))
         .route("/rpc", post(handle_json_rpc))
+        .layer(CorsLayer::permissive())
         .with_state(state);
 
-    let addr = format!("127.0.0.1:{port}");
-    println!("🚀 [AEGIS RUST NODE] Запущено на http://{addr}");
-    println!("   Генезис-адреса (21,000,000 AEGIS): {genesis_founder}");
+    let addr = format!("0.0.0.0:{port}");
+    println!("[AEGIS RUST NODE] Listening on http://{addr}");
+    println!("   Genesis address (21,000,000 AEGIS): {genesis_founder}");
 
-    let listener = tokio::net::TcpListener::bind(&addr).await.expect("Порт зайнятий");
-    axum::serve(listener, app).await.unwrap();
+    let listener = tokio::net::TcpListener::bind(&addr)
+        .await
+        .expect("Failed to bind port: address already in use");
+    if let Err(e) = axum::serve(listener, app).await {
+        eprintln!("[AEGIS RUST NODE] Server error: {e}");
+    }
 }
 
 async fn handle_status(State(state): State<Arc<RwLock<SharedNodeState>>>) -> Json<NodeStatusRes> {
@@ -95,8 +101,8 @@ async fn handle_connect(
 ) -> Json<Value> {
     let mut st = state.write().await;
     let peer = req.peer_url.trim_end_matches('/').to_string();
-    if peer != format!("http://127.0.0.1:{}", st.port) {
-        st.peers.insert(peer.clone());
+    if !peer.is_empty() && !peer.ends_with(&format!(":{}", st.port)) {
+        st.peers.insert(peer);
     }
     Json(json!({ "status": "connected", "peers": st.peers }))
 }
@@ -116,7 +122,7 @@ async fn handle_gossip_tx(
             return Ok(Json(json!({ "status": "already_processed", "tx_hash": tx_hash })));
         }
 
-        // Постквантова перевірка підпису XMSS та застосування транзакції до реєстру
+        // Post-quantum XMSS signature verification & ledger state transition
         burned_fee = st
             .ledger
             .apply_transaction(&tx)
@@ -126,14 +132,14 @@ async fn handle_gossip_tx(
         peers_to_notify = st.peers.iter().cloned().collect();
 
         println!(
-            "✅ [НОДА :{}] Підтверджено {} AEGIS | Спалено комісію: {} мікро-AEGIS",
+            "[NODE :{}] Confirmed {} AEGIS | Burned fee: {} micro-AEGIS",
             st.port,
             tx.payload.amount / MICRO_AEGIS,
             burned_fee
         );
     }
 
-    // Асинхронна Gossip-розсилка всім сусіднім вузлам мережі
+    // Asynchronous Gossip broadcast to all connected peers
     let client = reqwest::Client::new();
     for peer in peers_to_notify {
         let tx_clone = tx.clone();
@@ -185,7 +191,6 @@ async fn handle_json_rpc(
                 .map_err(|e| (StatusCode::FORBIDDEN, e.to_string()))?;
             Ok(Json(json!({ "jsonrpc": "2.0", "result": proof })))
         }
-        _ => Err((StatusCode::NOT_FOUND, "Невідомий JSON-RPC метод".to_string())),
+        _ => Err((StatusCode::NOT_FOUND, "Unknown JSON-RPC method".to_string())),
     }
 }
-

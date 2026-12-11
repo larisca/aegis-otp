@@ -1,0 +1,10 @@
+D:\Aegis-OTP\aegis-core\target\debug\build\hex-conservative/25f953de36287972\out\hex_conservative-25f953de36287972.d: C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\lib.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\buf_encoder.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\display.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\error.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\iter.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\parse.rs
+
+D:\Aegis-OTP\aegis-core\target\debug\build\hex-conservative/25f953de36287972\out\libhex_conservative-25f953de36287972.rmeta: C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\lib.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\buf_encoder.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\display.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\error.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\iter.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\parse.rs
+
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\lib.rs:
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\buf_encoder.rs:
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\display.rs:
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\error.rs:
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\iter.rs:
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\hex-conservative-0.2.3\src\parse.rs:

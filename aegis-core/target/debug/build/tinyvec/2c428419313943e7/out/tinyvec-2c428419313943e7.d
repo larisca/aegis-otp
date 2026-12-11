@@ -1,0 +1,11 @@
+D:\Aegis-OTP\aegis-core\target\debug\build\tinyvec/2c428419313943e7\out\tinyvec-2c428419313943e7.d: C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\lib.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\array.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\array\const_generic_impl.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\arrayvec.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\arrayvec_drain.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\slicevec.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\tinyvec.rs
+
+D:\Aegis-OTP\aegis-core\target\debug\build\tinyvec/2c428419313943e7\out\libtinyvec-2c428419313943e7.rmeta: C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\lib.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\array.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\array\const_generic_impl.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\arrayvec.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\arrayvec_drain.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\slicevec.rs C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\tinyvec.rs
+
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\lib.rs:
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\array.rs:
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\array\const_generic_impl.rs:
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\arrayvec.rs:
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\arrayvec_drain.rs:
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\slicevec.rs:
+C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tinyvec-1.13.3\src\tinyvec.rs:
