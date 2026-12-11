@@ -1,1 +1,0 @@
-{"$message_type":"unused_extern","lint_level":"force-warn","unused_extern_names":["argon2","bip39","blake3","hex","ml_kem","rand","serde","serde_json"]}

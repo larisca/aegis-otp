@@ -1,4 +1,4 @@
-use crate::ledger::{AegisLedger, SignedTransaction, MICRO_AEGIS};
+﻿use crate::ledger::{AegisLedger, SignedTransaction, MICRO_AEGIS};
 use axum::{
     extract::State,
     http::StatusCode,
@@ -188,3 +188,4 @@ async fn handle_json_rpc(
         _ => Err((StatusCode::NOT_FOUND, "Невідомий JSON-RPC метод".to_string())),
     }
 }
+

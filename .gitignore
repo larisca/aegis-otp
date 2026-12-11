@@ -1,1 +1,4 @@
 ﻿aegis-core/target/
+__pycache__/
+*.bin
+wallet_state.json
