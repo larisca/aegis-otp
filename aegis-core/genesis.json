@@ -1,0 +1,1 @@
+﻿{"network":"aegis-otp-mainnet-v1","ticker":"AEGIS","decimals":6,"total_supply":21000000,"pools":{"dex_liquidity_70pct":14700000,"staking_and_grants_15pct":3150000,"dev_vesting_36m_10pct":2100000,"community_bounty_5pct":1050000},"staking":{"min_stake":1000,"max_stake_cap":10500,"vps_apy":10.0,"residential_apy":11.5,"max_nodes_per_subnet_24":4,"zero_slashing":true}}

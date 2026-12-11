@@ -5,3 +5,5 @@ pub mod node;
 pub mod otp_mac;
 pub mod sim;
 pub mod xmss;
+
+pub mod grants;

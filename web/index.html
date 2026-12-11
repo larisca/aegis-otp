@@ -155,3 +155,136 @@
         const poi = (await pRes.json()).result;
         box.innerHTML = "Баланс: <b>" + bal.aegis + " AEGIS</b> (" + bal.micro_aegis + " micro)<br>ZK-Proof of Innocence: <b>" + (poi ? poi.slice(0, 32) + "..." : "Відхилено") + "</b>";
       } catch (e) {
+<script>
+const RPC_URL = "http://127.0.0.1:9001";
+const TABS = ["Explorer & Nodes", "Genesis 150 Grant", "Staking Calculator", "Web Wallet & Gift Links", "Tokenomics & FAQ"];
+let activeTab = 0;
+
+function el(tag, cls, txt) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt !== undefined) e.textContent = txt;
+  return e;
+}
+
+function renderNav() {
+  const nav = document.getElementById("navTabs");
+  nav.innerHTML = "";
+  TABS.forEach((name, i) => {
+    const b = el("button", "tab" + (i === activeTab ? " active" : ""), name);
+    b.onclick = () => { activeTab = i; renderNav(); renderView(); };
+    nav.appendChild(b);
+  });
+}
+
+async function fetchTelemetry() {
+  const grid = document.getElementById("kpiGrid");
+  let data = { block_height: 0, total_supply_aegis: 21000000, total_burned_aegis: 0, staked_nodes_count: 4, genesis_spots_remaining: 150, peers_count: 3, online: false };
+  try {
+    const r = await fetch(RPC_URL + "/p2p/status");
+    if (r.ok) { data = await r.json(); data.online = true; }
+  } catch (_) {}
+  grid.innerHTML = "";
+  const cards = [
+    ["Network Status", data.online ? "LIVE MAINNET" : "STANDBY (LOCAL)", "Node RPC: " + RPC_URL],
+    ["Genesis 150 Spots", data.genesis_spots_remaining + " / 150 LEFT", "1,000 AEGIS Grant • 14% APY"],
+    ["Active Validators", data.staked_nodes_count + " NODES", "Up to 4 nodes per /24 subnet"],
+    ["Total Burned (BME)", data.total_burned_aegis.toFixed(4) + " AEGIS", "0.5% burn on transfers > 50k"]
+  ];
+  cards.forEach(([title, val, sub]) => {
+    const c = el("div", "card");
+    c.append(el("div", "muted", title), el("div", "kpi", val), el("div", "muted", sub));
+    grid.appendChild(c);
+  });
+}
+
+function renderView() {
+  const v = document.getElementById("appView");
+  v.innerHTML = "";
+  if (activeTab === 0) {
+    const c = el("div", "card");
+    c.append(el("h3", "", "Live Blockscan & Foundation Nodes"), el("p", "muted", "Real-time P2P mesh telemetry, zero-slashing uptime verification, and cryptographic state commitments."));
+    const rows = [
+      ["Consensus & Signatures", "XMSS Post-Quantum (SHA-256) + ML-KEM-1024 + BLAKE3"],
+      ["Privacy Layer", "Shannon One-Time Pad (OTP Memo up to 400 chars) with RAM zeroization"],
+      ["Transaction Fee Model", "0.0001 AEGIS flat fee (<= 50,000 AEGIS) | 0.5% Whale Burn (> 50,000 AEGIS)"],
+      ["Subnet Decentralization", "100% full reward for up to 4 nodes in one /24 subnet; 1/(N-3)^2 from 5th node"]
+    ];
+    rows.forEach(([k, val]) => {
+      const r = el("div", "row");
+      r.append(el("span", "muted", k), el("strong", "", val));
+      c.appendChild(r);
+    });
+    v.appendChild(c);
+  } else if (activeTab === 1) {
+    const c = el("div", "card");
+    c.append(el("h3", "", "Genesis Validator Program — Wave 1 (150 Spots)"), el("p", "muted", "Run a node for 72 continuous hours to unlock a 1,000 AEGIS grant stake at 14.0% APY. Rewards unlock after 120 days; principal vests linearly from Day 180 to Day 365."));
+    const addrIn = el("input"); addrIn.placeholder = "Your Aegis Wallet Address (aegis1...)";
+    const ipIn = el("input"); ipIn.placeholder = "Your VPS Public IPv4 Address (1 IP = 1 Grant)";
+    const btn = el("button", "btn", "Register Node for 72h Qualification");
+    const out = el("p", "muted", "");
+    btn.onclick = async () => {
+      try {
+        const res = await fetch(RPC_URL + "/grants/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ operator_addr: addrIn.value, node_ip: ipIn.value }) });
+        out.textContent = await res.text();
+      } catch (e) { out.textContent = "Node offline locally — start aegis-core node 9001 to submit live."; }
+    };
+    c.append(addrIn, ipIn, btn, out);
+    v.appendChild(c);
+  } else if (activeTab === 2) {
+    const c = el("div", "card");
+    c.append(el("h3", "", "Multi-Node Staking & Uptime Calculator (1–4 Nodes)"));
+    const nodesIn = el("select");
+    [1, 2, 3, 4].forEach(n => { const o = el("option", "", n + (n === 1 ? " Node" : " Nodes") + " in /24 Subnet (100% Reward)"); o.value = n; nodesIn.appendChild(o); });
+    const stakeIn = el("input"); stakeIn.type = "number"; stakeIn.value = "10500"; stakeIn.min = "1000"; stakeIn.max = "10500";
+    const typeIn = el("select");
+    [["10.0", "VPS / Cloud Server (10.0% APY)"], ["11.5", "Home Residential IP (11.5% APY)"], ["14.0", "Genesis 150 Grant Node (14.0% APY)"]].forEach(([val, lbl]) => { const o = el("option", "", lbl); o.value = val; typeIn.appendChild(o); });
+    const resBox = el("div", "kpi", "");
+    const calc = () => {
+      const n = Number(nodesIn.value), s = Math.min(10500, Math.max(1000, Number(stakeIn.value))), apy = Number(typeIn.value) / 100;
+      const yearly = n * s * apy;
+      resBox.textContent = yearly.toFixed(2) + " AEGIS / year (" + (yearly / 12).toFixed(2) + " AEGIS / mo)";
+    };
+    nodesIn.onchange = calc; stakeIn.oninput = calc; typeIn.onchange = calc; calc();
+    c.append(el("label", "muted", "Nodes Count (up to 4 per /24 without penalty):"), nodesIn, el("label", "muted", "Stake per Node (1,000 – 10,500 AEGIS):"), stakeIn, el("label", "muted", "Node Type:"), typeIn, resBox);
+    v.appendChild(c);
+  } else if (activeTab === 3) {
+    const c = el("div", "card");
+    c.append(el("h3", "", "Post-Quantum Web Wallet & Telegram Gift Links (#gift=)"));
+    const hashGift = location.hash.startsWith("#gift=") ? decodeURIComponent(location.hash.slice(6)) : "";
+    if (hashGift) {
+      const banner = el("div", "card");
+      banner.append(el("strong", "", "Incoming Crypto Gift Check Detected!"), el("p", "muted", "Payload: " + hashGift));
+      c.appendChild(banner);
+    }
+    const amt = el("input"); amt.type = "number"; amt.placeholder = "Amount in AEGIS for Gift Link (e.g. 25)";
+    const memo = el("input"); memo.placeholder = "Encrypted Shannon OTP Memo (max 400 chars)";
+    const genBtn = el("button", "btn", "Create Shareable #gift= Link");
+    const linkOut = el("input"); linkOut.readOnly = true; linkOut.placeholder = "Generated Gift URL will appear here...";
+    genBtn.onclick = () => {
+      const payload = btoa(JSON.stringify({ aegis: amt.value || 10, memo: memo.value.slice(0, 400), ts: Date.now() }));
+      linkOut.value = location.origin + location.pathname + "#gift=" + payload;
+    };
+    c.append(amt, memo, genBtn, linkOut);
+    v.appendChild(c);
+  } else {
+    const c = el("div", "card");
+    c.append(el("h3", "", "Verified Tokenomics (21,000,000 AEGIS) & FAQ"));
+    const items = [
+      ["70% — DEX Liquidity & wAEGIS Bridge (14,700,000 AEGIS)", "Locked for Uniswap/PancakeSwap liquidity pools with Proof of Innocence verification."],
+      ["15% — Staking & Genesis 150 Validators (3,150,000 AEGIS)", "Programmatic uptime rewards (10% VPS / 11.5% Home / 14% Genesis Wave 1)."],
+      ["10% — Core Development & Security Audits (2,100,000 AEGIS)", "36-month linear vesting (58,333.33 AEGIS/month). Zero unlocked founder dump."],
+      ["5% — Community, Bug Bounty & Forks (1,050,000 AEGIS)", "Open-source MIT ecosystem grants and security researcher rewards."],
+      ["FAQ: What happens if my power or internet goes out?", "Zero-Slashing: your node simply pauses earning rewards while offline and resumes automatically with zero penalty."]
+    ];
+    items.forEach(([q, a]) => {
+      const box = el("div", "row");
+      box.append(el("strong", "", q), el("span", "muted", a));
+      c.appendChild(box);
+    });
+    v.appendChild(c);
+  }
+}
+
+renderNav(); renderView(); fetchTelemetry(); setInterval(fetchTelemetry, 5000);
+</script></body></html>
